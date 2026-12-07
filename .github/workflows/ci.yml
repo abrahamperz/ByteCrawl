@@ -55,7 +55,10 @@ jobs:
 
   test:
     name: unit test ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    # Pinned: ubuntu-latest moved to 26.04, which setup-python can't provision
+    # 3.9 for. 22.04 still has it, so we keep the requires-python >=3.9 floor
+    # under test instead of dropping the version.
+    runs-on: ubuntu-22.04
     strategy:
       matrix:
         # Endpoints of requires-python: 3.9 proves the __future__ annotations
