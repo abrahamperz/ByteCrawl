@@ -89,6 +89,12 @@ RATE_LIMIT_MESSAGE = (
     "reachable — just asking for fewer requests. Wait a moment and try again."
 )
 
+# Floor for the "slow down and retry" wait. A 429 often carries no Retry-After,
+# or a value so small the next try trips the limit again; we suggest at least
+# this many seconds so the retry actually clears the window. A larger
+# Retry-After the site *did* send is still honoured.
+MIN_RETRY_AFTER = 15
+
 
 def _retry_after_seconds(value: str | None) -> int | None:
     """Seconds to wait from a ``Retry-After`` header, or ``None``.
@@ -266,7 +272,10 @@ def _raise_for_status(r: requests.Response) -> None:
             # not "couldn't open the page" — surface it as its own retryable
             # state, carrying the Retry-After wait when the site gave one.
             raise RateLimitError(
-                retry_after=_retry_after_seconds(r.headers.get("Retry-After")),
+                retry_after=max(
+                    MIN_RETRY_AFTER,
+                    _retry_after_seconds(r.headers.get("Retry-After")) or 0,
+                ),
                 status=r.status_code,
                 url=getattr(r, "url", None),
             ) from e
